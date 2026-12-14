@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="theme-color" content="#0d1114" />
+    <title>大荒镇魔录 · 守卫天机营 (天下3 × 守卫剑阁)</title>
+    <script type="module" crossorigin src="./assets/main-UwsbDhMH.js"></script>
+    <link rel="modulepreload" crossorigin href="./assets/modulepreload-polyfill-B5Qt9EMX.js">
+    <link rel="modulepreload" crossorigin href="./assets/three-vendor-D15Ik6NT.js">
+    <link rel="stylesheet" crossorigin href="./assets/main-WhuY9pfM.css">
+  </head>
+  <body>
+    <div id="app"></div>
+    <div id="select-box" class="select-box"></div>
+
+    <!-- 异步资源加载遮罩 -->
+    <div id="loading-overlay" class="loading-overlay">
+      <div class="loading-card">
+        <div class="loading-crest">天机营 · 镇魔令</div>
+        <div class="loading-title">大荒镇魔录 · 守卫天机营</div>
+        <div id="loading-text" class="loading-sub">正在初始化 100% 实景地图...</div>
+      </div>
+    </div>
+
+    <!-- 《天下3 × 守卫剑阁》War3 图标化主 HUD 挂载根节点（z-index: 40+，严格高于 3D 头顶血条层） -->
+    <div id="game-hud-root" class="game-hud-root"></div>
+
+    <!-- 顶部实时遥测条（默认隐藏，调试模式下展示，保留全部 ID 兼容 main.js） -->
+    <div id="debug-telemetry-bar" class="hud-top debug-hidden">
+      <div class="brand">
+        <span class="badge">实景沙盒</span>
+        <span id="map-size-label" class="map-size">226m × 269m</span>
+      </div>
+      <div class="telemetry">
+        <span><b id="tel-zone">天机营</b></span>
+        <span><b id="tel-pos">-22.6, 67.9</b></span>
+        <span><b id="tel-trip">就绪</b></span>
+        <span>FPS <b id="tel-fps">60</b></span>
+        <span><b id="tel-perf">-- DC</b></span>
+      </div>
+    </div>
+
+    <!-- 右侧设置与实景调试面板（默认收起，点击顶栏 ⚙ 展开，保留全部 ID 兼容 main.js） -->
+    <div id="debug-sandbox-panel" class="hud-right collapsed">
+      <div class="panel-title">
+        <span>设置 · 显示与调试</span>
+        <button id="btn-close-debug-panel" class="mini-close-btn" type="button" title="收起">✕</button>
+      </div>
+
+      <div class="section-label">常用显示开关</div>
+      <div class="settings-check-list">
+        <label class="settings-check-row"><input id="tog-fog" type="checkbox" checked /><span>战争迷雾</span></label>
+        <label class="settings-check-row"><input id="tog-poi" type="checkbox" /><span>30 点位标</span></label>
+        <label class="settings-check-row"><input id="tog-telemetry-bar" type="checkbox" /><span>实景沙盒调试栏</span></label>
+      </div>
+
+      <div class="section-label">掌门英雄切换</div>
+      <div class="btn-grid" id="hero-btns">
+        <button class="tool-btn active" data-hero="yijian">弈剑</button>
+        <button class="tool-btn" data-hero="bingxin">冰心</button>
+        <button class="tool-btn" data-hero="yunlu">云麓</button>
+        <button class="tool-btn" data-hero="lingyu">翎羽</button>
+        <button class="tool-btn" data-hero="huanghuo">荒火</button>
+        <button class="tool-btn" data-hero="wangliang">魍魉</button>
+        <button class="tool-btn" data-hero="tianji">天机</button>
+        <button class="tool-btn" data-hero="song">太虚</button>
+      </div>
+      <div class="btn-grid" id="hero-anim-btns" style="margin-top:6px;">
+        <button class="tool-btn accent" data-clip="Attack1">Q</button>
+        <button class="tool-btn" data-clip="Skill1">W</button>
+        <button class="tool-btn" data-clip="Skill2">E</button>
+      </div>
+      <button id="btn-hero-fish" class="tool-btn full" style="margin-top:6px;">F 垂钓动作</button>
+
+      <div class="section-label">角色移速档位</div>
+      <div class="btn-grid" id="speed-btns">
+        <button class="tool-btn" data-speed="minion">220</button>
+        <button class="tool-btn active" data-speed="hero">320</button>
+        <button class="tool-btn" data-speed="boots">420</button>
+        <button class="tool-btn" data-speed="max">522</button>
+      </div>
+
+      <div class="section-label">30 点位跳转</div>
+      <div class="jump-row">
+        <select id="poi-select"></select>
+        <button id="btn-cam-poi" class="tool-btn">看</button>
+        <button id="btn-tp-poi" class="tool-btn accent">传</button>
+      </div>
+      <button id="btn-run-gate-to-camp" class="tool-btn full accent">跑测：铜门 → 北门</button>
+
+      <div class="section-label">参考层</div>
+      <div class="btn-grid">
+        <button id="tog-pois" class="tool-btn">点位标</button>
+        <button id="tog-rulers" class="tool-btn">标尺</button>
+        <button id="tog-boxes" class="tool-btn">边界</button>
+        <button id="tog-grid" class="tool-btn">网格</button>
+        <button id="tog-nav" class="tool-btn">碰撞图</button>
+        <button id="tog-edge" class="tool-btn active">卷屏</button>
+      </div>
+
+      <div class="section-label">视野 / 透视</div>
+      <div class="btn-grid">
+        <button id="tog-fow" class="tool-btn active">迷雾</button>
+        <button id="tog-occlude-dither" class="tool-btn active">透视</button>
+      </div>
+      <div class="slider-list">
+        <label class="slider-row"><span>迷雾 <b id="val-fowRadius">52</b>m</span><input id="fow-radius" type="range" min="18" max="120" step="1" value="52" /></label>
+      </div>
+
+      <div class="section-label">地表风沙</div>
+      <div class="btn-grid">
+        <button id="btn-wind-reset" class="tool-btn">重置风沙</button>
+      </div>
+      <div class="slider-list" id="wind-sliders">
+        <label class="slider-row"><span>风沙 <b id="val-windAmount">0.30</b></span><input id="wind-amount" type="range" min="0" max="2" step="0.01" value="0.30" /></label>
+        <label class="slider-row"><span>吹雪 <b id="val-windSnow">0.88</b></span><input id="wind-snow" type="range" min="0" max="2" step="0.01" value="0.88" /></label>
+        <label class="slider-row"><span>风速 <b id="val-windSpeed">1.00</b></span><input id="wind-speed" type="range" min="0" max="3" step="0.01" value="1.00" /></label>
+        <label class="slider-row"><span>尺度 <b id="val-windScale">1.47</b></span><input id="wind-scale" type="range" min="0.30" max="2.50" step="0.01" value="1.47" /></label>
+        <label class="slider-row"><span>覆盖 <b id="val-windCoverage">0.39</b></span><input id="wind-coverage" type="range" min="0.05" max="0.95" step="0.01" value="0.39" /></label>
+        <label class="slider-row"><span>草抑 <b id="val-windGrassFade">0.72</b></span><input id="wind-grassFade" type="range" min="0" max="1" step="0.01" value="0.72" /></label>
+        <label class="slider-row"><span>风向 <b id="val-windYaw">0.28</b></span><input id="wind-yaw" type="range" min="-3.14" max="3.14" step="0.01" value="0.28" /></label>
+        <label class="slider-row"><span>沙R <b id="val-windSandR">0.90</b></span><input id="wind-sandR" type="range" min="0.40" max="1" step="0.01" value="0.90" /></label>
+        <label class="slider-row"><span>沙G <b id="val-windSandG">0.84</b></span><input id="wind-sandG" type="range" min="0.40" max="1" step="0.01" value="0.84" /></label>
+        <label class="slider-row"><span>沙B <b id="val-windSandB">0.70</b></span><input id="wind-sandB" type="range" min="0.20" max="1" step="0.01" value="0.70" /></label>
+      </div>
+
+      <div class="section-label">光照氛围</div>
+      <div class="btn-grid">
+        <button id="tog-light-manual" class="tool-btn active">手动光</button>
+        <button id="btn-light-reset" class="tool-btn">重置</button>
+      </div>
+      <div class="slider-list" id="light-sliders">
+        <label class="slider-row"><span>曝光 <b id="val-exposure">0.90</b></span><input id="lit-exposure" type="range" min="0.40" max="1.40" step="0.01" value="0.90" /></label>
+        <label class="slider-row"><span>日光 <b id="val-sunInt">1.16</b></span><input id="lit-sunInt" type="range" min="0.20" max="2.00" step="0.01" value="1.16" /></label>
+        <label class="slider-row"><span>暖度 <b id="val-sunWarm">0.72</b></span><input id="lit-sunWarm" type="range" min="0" max="1" step="0.01" value="0.72" /></label>
+        <label class="slider-row"><span>影冷 <b id="val-shadowCool">0.70</b></span><input id="lit-shadowCool" type="range" min="0" max="1" step="0.01" value="0.70" /></label>
+        <label class="slider-row"><span>环境 <b id="val-hemiInt">0.76</b></span><input id="lit-hemiInt" type="range" min="0.10" max="1.50" step="0.01" value="0.76" /></label>
+        <label class="slider-row"><span>雾浓 <b id="val-fogDensity">0.0035</b></span><input id="lit-fogDensity" type="range" min="0.0010" max="0.0090" step="0.0001" value="0.0035" /></label>
+        <label class="slider-row"><span>雾暖 <b id="val-fogWarm">0.40</b></span><input id="lit-fogWarm" type="range" min="0" max="1" step="0.01" value="0.40" /></label>
+        <label class="slider-row"><span>仰角 <b id="val-sunElev">62</b></span><input id="lit-sunElev" type="range" min="18" max="95" step="1" value="62" /></label>
+        <label class="slider-row"><span>方位 <b id="val-sunAzim">56</b></span><input id="lit-sunAzim" type="range" min="-80" max="80" step="1" value="56" /></label>
+      </div>
+    </div>
+
+    <!-- 选中防御塔状态卡（精简紧凑版） -->
+    <div id="tower-inspector" class="tower-inspector hidden">
+      <div class="insp-header">
+        <span id="insp-name" class="insp-name">箭塔 #1</span>
+        <span id="insp-state" class="insp-state healthy">完好</span>
+      </div>
+      <div class="insp-hp-row">
+        <div class="insp-hp-bar"><div id="insp-hp-fill" class="insp-hp-fill"></div></div>
+        <span id="insp-hp-text" class="insp-hp-text">1200/1200</span>
+      </div>
+      <div class="insp-actions">
+        <button id="btn-tower-repair" class="tool-btn heal" title="工匠修理">修理</button>
+        <button id="btn-tower-destroy" class="tool-btn danger" title="拆除防御塔">拆除</button>
+      </div>
+    </div>
+
+    <!-- 左下角经典 War3 交互式小地图（纯图形边框，零冗余文字） -->
+    <div id="minimap-wrap" class="hud-minimap">
+      <canvas id="minimap" width="192" height="228"></canvas>
+    </div>
+
+    <!-- 底部居中 War3 图标化造塔弹出条（由 GameHud 注入 SVG 图标，保留全部 data-tower 与 ID 兼容 main.js） -->
+    <div class="hud-bottom-dock">
+      <div id="tower-build-bar" class="tower-build-bar tower-bar-collapsed">
+        <button class="build-btn" data-tower="Arrow" type="button"><kbd>1</kbd></button>
+        <button class="build-btn" data-tower="Ice" type="button"><kbd>2</kbd></button>
+        <button class="build-btn" data-tower="Lightning" type="button"><kbd>3</kbd></button>
+        <button class="build-btn" data-tower="Fire" type="button"><kbd>4</kbd></button>
+        <button class="build-btn" data-tower="Boulder" type="button"><kbd>5</kbd></button>
+        <button class="build-btn" data-tower="Haotian" type="button"><kbd>6</kbd></button>
+        <button id="btn-cancel-build" class="build-btn cancel" type="button" title="取消造塔 (Esc)">✕</button>
+      </div>
+      <!-- 隐藏旧版冗长文字提示条，仅保留 #cmd-mode 节点供 main.js 安全写入 -->
+      <div id="legacy-cmd-holder" class="legacy-cmd-hidden" aria-hidden="true">
+        <span id="cmd-mode" class="cmd-badge"></span>
+      </div>
+    </div>
+
+  </body>
+</html>
